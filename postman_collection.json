@@ -1,0 +1,98 @@
+{
+  "info": {
+    "name": "LRMIS API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "application_id", "value": "LRMIS-2026-0001" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{base_url}}/health" }
+    },
+    {
+      "name": "Create Applicant",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/applicants/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"full_name\":\"Nour Ahmad\",\"applicant_type\":\"citizen\",\"national_id\":\"400000000\",\"email\":\"nour@example.com\",\"phone\":\"+970599000000\",\"city\":\"Ramallah\",\"neighborhood\":\"Al Tireh\",\"zone_id\":\"ZONE-RM-01\"}"
+        }
+      }
+    },
+    {
+      "name": "Create Application",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "demo-transfer-145" }
+        ],
+        "url": "{{base_url}}/applications/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"application_type\":\"ownership_transfer\",\"priority\":\"normal\",\"applicant_ref\":{\"applicant_id\":\"demo\",\"applicant_type\":\"citizen\",\"submitted_by_representative\":false},\"parcel_ref\":{\"parcel_number\":\"145\",\"block_number\":\"12\",\"basin_number\":\"3\",\"zone_id\":\"ZONE-RM-01\",\"location\":{\"type\":\"Point\",\"coordinates\":[35.2008,31.9025]}},\"description\":\"Ownership transfer application for parcel 145, block 12.\",\"required_documents\":[{\"document_type\":\"ownership_deed\",\"required\":true,\"status\":\"uploaded\"},{\"document_type\":\"id_copy\",\"required\":true,\"status\":\"uploaded\"}]}"
+        }
+      }
+    },
+    {
+      "name": "List Applications",
+      "request": { "method": "GET", "url": "{{base_url}}/applications/?status=submitted&page=1&page_size=20" }
+    },
+    {
+      "name": "Application Details",
+      "request": { "method": "GET", "url": "{{base_url}}/applications/{{application_id}}" }
+    },
+    {
+      "name": "Transition Application",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/applications/{{application_id}}/transition",
+        "body": { "mode": "raw", "raw": "{\"target_state\":\"pre_checked\",\"actor_type\":\"staff\",\"actor_id\":\"REG-RM-09\"}" }
+      }
+    },
+    {
+      "name": "Upload Survey Report",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/applications/{{application_id}}/survey-report",
+        "body": { "mode": "raw", "raw": "{\"report_number\":\"SR-1\",\"file_name\":\"survey.pdf\",\"summary\":\"Boundary verified.\",\"uploaded_by\":\"SURV-RM-04\"}" }
+      }
+    },
+    {
+      "name": "Registrar Review",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/applications/{{application_id}}/registrar-review",
+        "body": { "mode": "raw", "raw": "{\"decision\":\"legal_review_completed\",\"registrar_id\":\"REG-RM-09\",\"notes\":\"Documents accepted.\"}" }
+      }
+    },
+    {
+      "name": "Generate Certificate",
+      "request": { "method": "POST", "url": "{{base_url}}/applications/{{application_id}}/certificate" }
+    },
+    {
+      "name": "Timeline",
+      "request": { "method": "GET", "url": "{{base_url}}/applications/{{application_id}}/timeline" }
+    },
+    {
+      "name": "Analytics KPIs",
+      "request": { "method": "GET", "url": "{{base_url}}/analytics/kpis" }
+    },
+    {
+      "name": "Parcel GeoJSON",
+      "request": { "method": "GET", "url": "{{base_url}}/analytics/geofeeds/parcels" }
+    },
+    {
+      "name": "Applications CSV",
+      "request": { "method": "GET", "url": "{{base_url}}/analytics/reports/applications.csv" }
+    }
+  ]
+}
