@@ -2,11 +2,14 @@ from __future__ import annotations
 
 from datetime import datetime
 import os
+from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from .models import (
     Applicant,
@@ -199,8 +202,60 @@ def applicant_applications(applicant_id: str, db: MemoryStore = Depends(get_stor
 
 
 @app.post("/applications/{application_id}/documents", response_model=DocumentMetadata)
-def add_document(application_id: str, payload: DocumentMetadata, db: MemoryStore = Depends(get_store)) -> DocumentMetadata:
-    return db.add_document(application_id, payload)
+def add_document(
+    application_id: str,
+    file: UploadFile = File(...),
+    document_type: str = Form(...),
+    required: bool = Form(True),
+    notes: str | None = Form(None),
+    db: MemoryStore = Depends(get_store)
+) -> DocumentMetadata:
+    # Create upload directory if it doesn't exist
+    upload_dir = Path("uploaded_documents")
+    upload_dir.mkdir(exist_ok=True)
+
+    # Generate unique filename to avoid conflicts
+    file_extension = Path(file.filename or "").suffix
+    unique_filename = f"{uuid4().hex}{file_extension}"
+    file_path = upload_dir / unique_filename
+
+    # Save the file
+    content = file.file.read()
+    with open(file_path, "wb") as f:
+        f.write(content)
+
+    # Create document metadata
+    doc = DocumentMetadata(
+        document_type=document_type,
+        filename=file.filename,
+        file_path=str(file_path),
+        file_size=len(content),
+        content_type=file.content_type,
+        required=required,
+        notes=notes,
+        status="uploaded"
+    )
+
+    return db.add_document(application_id, doc)
+
+
+@app.get("/documents/{file_id}")
+def get_document(file_id: str, db: MemoryStore = Depends(get_store)):
+    """Retrieve a document by its ID."""
+    # Find the document across all applications
+    for app in db.applications.values():
+        for doc in app.required_documents:
+            if doc.document_id == file_id and doc.file_path:
+                file_path = Path(doc.file_path)
+                if file_path.exists():
+                    return FileResponse(
+                        path=file_path,
+                        filename=doc.filename,
+                        media_type=doc.content_type
+                    )
+                break
+
+    raise HTTPException(status_code=404, detail="Document not found")
 
 
 @app.post("/applications/{application_id}/comments")

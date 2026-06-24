@@ -115,6 +115,9 @@ class DocumentMetadata(BaseModel):
     document_id: str = Field(default_factory=lambda: f"DOC-{uuid4().hex[:8].upper()}")
     document_type: str
     filename: str | None = None
+    file_path: str | None = None
+    file_size: int | None = None
+    content_type: str | None = None
     required: bool = True
     status: Literal["missing", "uploaded", "pending_review", "verified", "rejected"] = "uploaded"
     uploaded_at: datetime = Field(default_factory=utcnow)
